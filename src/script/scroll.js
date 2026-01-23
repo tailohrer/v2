@@ -1,0 +1,97 @@
+import gsap from "gsap";
+import ScrollTrigger from "gsap/ScrollTrigger";
+
+let inited = false;
+
+// Always start at top on reload/refresh
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+
+const forceTop = () => window.scrollTo(0, 0);
+
+// On hard reload + bfcache restore
+window.addEventListener("load", forceTop);
+window.addEventListener("pageshow", (e) => { if (e.persisted) forceTop(); });
+
+
+// Clear ScrollTrigger's internal scroll memory
+ScrollTrigger.clearScrollMemory?.();
+
+export function initScrollAnimations() {
+  if (inited) return;
+  inited = true;
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  const stack  = document.getElementById("hero-stack");
+  const avatar = document.getElementById("avatar");
+  const affil  = document.getElementById("affil");
+  const pageFade = document.getElementById("page-fade");
+
+  if (!stack || !avatar || !affil) return;
+
+  // Make sure start states are applied before triggers measure anything
+  gsap.set(avatar, { opacity: 0, y: "0.6em", scale: 0.98 });
+  gsap.set(affil,  { opacity: 1, y: "0.6em" });
+
+  // 1) Page fade-in (black overlay disappears)
+  const intro = gsap.timeline();
+
+  if (pageFade) {
+    intro.to(pageFade, { opacity: 0, duration: 1.2, ease: "power2.out" })
+         .set(pageFade, { display: "none" });
+  }
+
+  // 2) After fade + fonts are ready, build ScrollTriggers
+  const buildScroll = () => {
+    ScrollTrigger.getAll().forEach(t => t.kill()); // safety if hot reload
+
+const tl = gsap.timeline({
+  scrollTrigger: {
+    trigger: "#panel-1",
+    start: "top top",
+    end: "+=160%",
+    scrub: 1,
+    pin: true,
+    anticipatePin: 1,
+    invalidateOnRefresh: true,
+
+    onLeave: () => {
+      // lock to the end state when we move into Bio
+      tl.progress(1);
+    },
+    onEnterBack: () => {
+      // when scrolling back up, let scrubbing work normally
+      // (nothing needed, but this keeps intent clear)
+    }
+      },
+    });
+
+    // Dock the stack (tweak final scale)
+    tl.to(stack, { scale: 0.32, x: 0, y: 0, ease: "none", duration: 1.0 }, 0);
+
+    // Avatar enters later from a small gap (half-line), fades + grows in
+    tl.to(
+      avatar,
+      { opacity: 1, y: 0, scale: 1, ease: "none", duration: 0.35 },
+      0.35
+    );
+
+    // Affiliation fades in right after the avatar
+    tl.to(
+      affil,
+      { opacity: 1, y: 0.8, ease: "none", duration: 0.30 },
+      0.42
+    );
+
+    ScrollTrigger.refresh();
+  };
+
+  // Wait for fonts (prevents “only appears after scrolling” issues)
+  const ready = document.fonts?.ready ? document.fonts.ready : Promise.resolve();
+
+  ready.then(() => {
+    // Build triggers after the fade-in completes
+    intro.call(buildScroll);
+  });
+}
+

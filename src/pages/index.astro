@@ -1,24 +1,271 @@
 ---
-import HeroSection from "@/components/sections/HeroSection.astro";
-import InfiniteSlideText from "@/components/sections/InfiniteSlideText.astro";
-import Layout from "@/layouts/Layout.astro";
-import AboutSection from "@/components/sections/AboutSection.astro";
-import SkillsSection from "@/components/sections/SkillsSection.astro";
-import ProjectImageSection from "@/components/sections/ProjectImageSection.astro";
-import Projects from "@/components/sections/Projects.astro";
-import Footer from "@/components/Footer.astro";
+/* index.astro */
+
 ---
 
-<Layout title="Portofolio ~ Iqbal Muthahhary">
-  <HeroSection />
-  <InfiniteSlideText />
-  <AboutSection />
-  <SkillsSection />
-  <section
-    class="w-full bg-gradient-to-t from-slate-50 pb-24 to-sky-300 h-[50px]"
-  >
+<head>
+  <meta charset="utf-8" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,600;0,700;0,800&display=swap"
+    rel="stylesheet"
+  />
+</head>
+
+
+
+<main>
+
+  <div id="page-fade" aria-hidden="true"></div>
+  
+
+  <!-- Fixed drawer / collapsed bar -->
+  <div id="quickbar">
+    <button id="qb-toggle" aria-expanded="false" aria-controls="qb-drawer">
+      ---
+    </button>
+
+    <div id="qb-drawer" hidden>
+      <div class="qb-links">
+        <a href="/tailohrer_cv.pdf" target="_blank" rel="noreferrer">CV</a>
+        <a href="#research">Research</a>
+        <a href="#bio">Bio</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scroll narrative -->
+<section class="panel panel-hero" id="panel-1">
+  <div id="hero-stack">
+    <div id="brand" aria-label="tai lohrer">tai lohrer</div>
+
+    <img
+      id="avatar"
+      src="/prof_pic.jpg"
+      alt="Tai Lohrer"
+      width="1200"
+      height="1600"
+    />
+
+    <div id="affil">
+      University of Wisconsin&mdash;Madison<br />
+      Agricultural &amp; Applied Economics
+    </div>
+  </div>
+</section>
+
+
+
+
+  <section class="content" id="bio">
+    <div class="content-inner">
+      <h3></h3>
+      <p>
+        <!-- Replace with your bio -->
+        
+
+Hi! I am a PhD student at the University of Wisconsin&mdash;Madison Department of Agricultural & Applied Economics. <br><br>
+
+My research uses quasi-experimental methods to explore the interactions between the biosphere and the world economy. I am interested in the valuation of natural capital and quantifying the effects of human behavior on ecosystes. <br><br>
+
+To date, most of my work concerns Marine Protected Area implementation and conservation policy.
+
+      </p>
+    </div>
   </section>
-  <ProjectImageSection />
-  <Projects />
-  <Footer />
-</Layout>
+
+  <section class="content" id="research">
+    <div class="content-inner">
+      <h3>Research</h3>
+      <ul>
+        <li>Global fisheries, EEZs, and monitoring policy</li>
+        <li>Remote sensing + causal inference</li>
+        <li>Environmental regulation and markets</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<style>
+:global(html) { scroll-behavior: auto; }
+
+:global(html),
+:global(body) {
+  background-color: #262424;
+  color: #f5f5f5;
+}
+  main {
+    min-height: 100vh;
+  }
+
+  .panel {
+    height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 3rem;
+  }
+
+#hero-stack {
+  position: fixed;
+  left: 1.25rem;
+  top: 1rem;
+  z-index: 60;
+
+  display: grid;
+  gap: 0;                 /* 👈 important */
+  align-items: start;
+
+  transform-origin: left top;
+  will-change: transform;
+}
+
+#avatar {
+  display: block;
+  width: min(46vw, 620px);
+  height: auto;
+  border-radius: 0;
+
+  margin-top: 0.6em;      /* 👈 “half-line space” */
+  opacity: 0;
+  transform: translateY(0.6em) scale(0.98);
+  transform-origin: left top;
+  will-change: transform, opacity;
+}
+
+#affil {
+  margin-top: 0.6em;
+
+  opacity: 1;                 /* visible immediately */
+  transform: none;            /* no offset */
+  will-change: transform, opacity;
+
+  font-family: "Inter Tight", sans-serif;
+  font-weight: 700;
+  color: #EDE2CA;
+  font-size: 5.2vw;
+  line-height: 1.08;
+  max-width: 85vw;
+}
+
+
+
+/* 50% screen width start target */
+#brand {
+  font-family: "Inter Tight", sans-serif;
+  font-weight: 800;
+  color: #C5050C;
+
+  /* This controls “half the screen width” feel */
+  font-size: 12vw;        /* tweak: 10–14vw */
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+
+  max-width: 50vw;
+}
+
+
+
+#page-fade {
+  position: fixed;
+  inset: 0;
+  background: #262424;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 1;
+}
+
+/* keep the hero panel simple */
+.panel-hero { background: transparent; }
+
+
+
+
+
+
+  .panel-affil {
+    background: transparent;
+  }
+
+.affil-title {
+  font-family: "Inter Tight", sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.6rem, 1.6vw, 1.3rem);
+  letter-spacing: -0.02em;
+  color: #EDE2CA;
+}
+
+  .content {
+    padding: 6rem 1.5rem;
+  }
+
+  .content-inner {
+    max-width: 62ch;
+    margin: 0 auto;
+  }
+
+  /* Collapsed bar */
+  #quickbar {
+    position: fixed;
+    right: 1rem;
+    top: 1rem;
+    z-index: 50;
+    display: grid;
+    gap: 0.5rem;
+    justify-items: end;
+  }
+
+  #qb-toggle {
+    border: 1px solid currentColor;
+    background: transparent;
+    padding: 0.45rem 0.7rem;
+    border-radius: 999px;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  #qb-drawer {
+    border: 1px solid currentColor;
+    background: rgba(255,255,255,0.75);
+    backdrop-filter: blur(10px);
+    border-radius: 14px;
+    padding: 0.75rem 0.9rem;
+    max-width: 16rem;
+  }
+
+  .qb-links {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .qb-links a {
+    text-decoration: none;
+  }
+</style>
+
+<script>
+  // Drawer toggle
+  const btn = document.getElementById("qb-toggle");
+  const drawer = document.getElementById("qb-drawer");
+
+  btn?.addEventListener("click", () => {
+    const open = drawer?.hasAttribute("hidden") === false;
+    if (!drawer) return;
+
+    if (open) {
+      drawer.setAttribute("hidden", "");
+      btn.setAttribute("aria-expanded", "false");
+    } else {
+      drawer.removeAttribute("hidden");
+      btn.setAttribute("aria-expanded", "true");
+    }
+  });
+</script>
+
+<script type="module">
+  import { initScrollAnimations } from "../src/script/scroll.js";
+  initScrollAnimations();
+</script>
+
+

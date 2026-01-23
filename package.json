@@ -18,7 +18,7 @@
     "astro": "^4.11.5",
     "astro-lenis": "^1.0.0",
     "framer-motion": "^11.3.2",
-    "gsap": "^3.12.5",
+    "gsap": "^3.14.2",
     "lenis": "^1.1.6",
     "locomotive-scroll": "^4.1.4",
     "react": "^18.3.1",
