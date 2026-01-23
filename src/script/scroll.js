@@ -26,12 +26,22 @@ export function initScrollAnimations() {
   const avatar = document.getElementById("avatar");
   const affil  = document.getElementById("affil");
   const pageFade = document.getElementById("page-fade");
+  const avatarWrap = document.getElementById("avatar-wrap");
+  const badge = document.getElementById("hero-badge");
+
+  if (badge) {
+    gsap.set(badge, { opacity: 0, y: 48 });
+  }
+
+  
+  if (!avatarWrap) return;
 
   if (!stack || !avatar || !affil) return;
 
   // Make sure start states are applied before triggers measure anything
-  gsap.set(avatar, { opacity: 0, y: "0.6em", scale: 0.98 });
-  gsap.set(affil,  { opacity: 1, y: "0.6em" });
+gsap.set(avatar, { opacity: 0, clearProps: "transform" });
+gsap.set(avatarWrap, { maxHeight: 0 });
+gsap.set(affil, { opacity: 1, marginTop: "0.6em", clearProps: "transform" });
 
   // 1) Page fade-in (black overlay disappears)
   const intro = gsap.timeline();
@@ -70,18 +80,29 @@ const tl = gsap.timeline({
     tl.to(stack, { scale: 0.32, x: 0, y: 0, ease: "none", duration: 1.0 }, 0);
 
     // Avatar enters later from a small gap (half-line), fades + grows in
-    tl.to(
-      avatar,
-      { opacity: 1, y: 0, scale: 1, ease: "none", duration: 0.35 },
-      0.35
-    );
+// Avatar: grow while invisible, then fade in exactly as it starts shrinking
 
-    // Affiliation fades in right after the avatar
-    tl.to(
-      affil,
-      { opacity: 1, y: 0.8, ease: "none", duration: 0.30 },
-      0.42
-    );
+const peakH  = Math.min(window.innerHeight * 0.92, 860);
+const finalH = Math.min(window.innerHeight * 0.75, 820);
+
+tl.to(avatarWrap, { maxHeight: peakH, ease: "none", duration: 0.62 }, 0.18);
+tl.to(avatar,     { opacity: 1, ease: "none", duration: 0.20 }, 0.62);
+tl.to(avatarWrap, { maxHeight: finalH, ease: "none", duration: 0.35 }, 0.40);
+
+if (badge) {
+  tl.to(
+    badge,
+    {
+      opacity: 1,
+      y: 0,
+    ease: "none",
+      duration: 0.35
+    },
+    0.38   // timing — aligns nicely with avatar reveal
+  );
+}
+
+
 
     ScrollTrigger.refresh();
   };
