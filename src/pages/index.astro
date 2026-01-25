@@ -47,9 +47,7 @@ const pubs = [
     rel="stylesheet"
   />
 
-  <script is:inline define:vars={{ bubbleImages }}>
-    window.BUBBLE_IMAGES = bubbleImages;
-  </script>
+
 
 <script is:inline>
   // lock immediately (prevents FOUC + prevents any scrolling before module JS)
@@ -71,6 +69,9 @@ const pubs = [
     <a href="#research">research</a>
     <a href="/tailohrer_cv.pdf" target="_blank" rel="noreferrer">cv</a>
   </nav>
+
+<aside id="bubble-column" aria-hidden="true"></aside>
+<aside id="bubble-portal" aria-hidden="true"></aside>
 
   <!-- FIX: hero-stack must NOT be inside the pinned section -->
   <div id="hero-stack">
@@ -282,16 +283,61 @@ const pubs = [
     max-width: 85vw;
   }
 
-#bubbles{
-  --bubble-scale: 1;   /* ✅ 50% size */
-  grid-column: 1;
+/* ✅ RIGHT SLOT under nav */
+#bubble-column{
+  position: fixed;
+  right: 1.25rem;
+  top: calc(1rem + 3.1rem); /* below nav; tweak if your nav height changes */
+  transform: translateX(-1.8rem); /* ← tweak this */
+  z-index: 65;
+  pointer-events: none;
+}
+
+#bubble-portal{
+  position: fixed;
+  inset: 0;
+  z-index: 66;           /* between hero(60) and nav(70), tweak if needed */
+  pointer-events: none;
+}
+
+/* In-flight: treat like the column layout */
+#bubble-portal #bubbles{
+  position: fixed;       /* critical: we’re positioning in viewport coords */
+  left: 0;
+  top: 0;
   display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  pointer-events: none;
+}
+
+/* Apply “small bubble” sizing while in flight too */
+#bubble-portal :global(.bubble){
+  max-width: clamp(92px, 10vw, 150px);
+}
+
+
+/* ✅ DEFAULT (intro): bubbles inside hero stack -> horizontal row */
+#hero-stack #bubbles{
+  display: flex;
+  flex-direction: row;
   gap: 0.75rem;
   margin-top: 0.9rem;
-  pointer-events: auto;
+
   opacity: 0;
   transform: translateY(10px);
+  pointer-events: auto;
 }
+
+/* ✅ AFTER MOVE: bubbles under nav -> vertical column */
+/* ONLY shrink when actually docked in the column */
+#bubble-column #bubbles.is-docked :global(.bubble){
+  max-width: clamp(92px, 10vw, 150px);
+}
+
+
+
+
 
 :global(.bubble){
   flex: 1 1 0;
@@ -317,8 +363,14 @@ const pubs = [
   transform: scale(var(--bubble-scale));
   transform-origin: center;
 }
-
-
+/* ✅ smaller bubbles ONLY when moved under nav */
+#bubble-column :global(.bubble){
+  max-width: clamp(92px, 10vw, 150px);
+}
+:global(.bubble-float),
+:global(.bubble-move){
+  will-change: transform;
+}
 
 
 

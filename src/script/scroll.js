@@ -3,69 +3,85 @@ import ScrollTrigger from "gsap/ScrollTrigger";
 
 let inited = false;
 
-// Always start at top on reload/refresh
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-
 const forceTop = () => window.scrollTo(0, 0);
-
-// On hard reload + bfcache restore
 window.addEventListener("load", forceTop);
-window.addEventListener("pageshow", (e) => { if (e.persisted) forceTop(); });
-
-// Clear ScrollTrigger's internal scroll memory
-ScrollTrigger.clearScrollMemory?.();
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) forceTop();
+});
 
 export function initScrollAnimations() {
   if (inited) return;
   inited = true;
 
   gsap.registerPlugin(ScrollTrigger);
+  ScrollTrigger.clearScrollMemory?.();
 
-  const stack      = document.getElementById("hero-stack");
-  const brand      = document.getElementById("brand");
-  const avatar     = document.getElementById("avatar");
+  const stack = document.getElementById("hero-stack");
+  const brand = document.getElementById("brand");
+  const avatar = document.getElementById("avatar");
   const avatarWrap = document.getElementById("avatar-wrap");
-  const affil      = document.getElementById("affil");
-  const badge      = document.getElementById("hero-badge");
-  const pageFade   = document.getElementById("page-fade");
-  const nav        = document.getElementById("toplinks");
-  const bubblesEl  = document.getElementById("bubbles");
+  const affil = document.getElementById("affil");
+  const badge = document.getElementById("hero-badge");
+  const pageFade = document.getElementById("page-fade");
+  const nav = document.getElementById("toplinks");
 
-  if (!stack || !brand || !avatar || !avatarWrap || !affil) return;
+  const bubblesEl = document.getElementById("bubbles");
+  const bubbleColumn = document.getElementById("bubble-column");
 
-  // ---------- HARD LOCK: freeze page (works on trackpads 100%) ----------
-  let lockedY = 0;
+const BUBBLE_SIZE_START = 2.8; // <— make in-flight start bigger (try 1.05–1.35)
+const BUBBLE_SIZE_END   = 2.8; // <— match column bubbles (try 0.95–1.10)
+
+
+  if (!stack || !brand || !avatar || !avatarWrap || !affil || !bubblesEl || !bubbleColumn) {
+    return;
+  }
+
+  // A neutral fixed overlay for in-flight bubbles
+  const portal =
+    document.getElementById("bubble-portal") ||
+    (() => {
+      const el = document.createElement("div");
+      el.id = "bubble-portal";
+      el.style.position = "fixed";
+      el.style.inset = "0";
+      el.style.pointerEvents = "none";
+      el.style.zIndex = "66";
+      document.body.appendChild(el);
+      return el;
+    })();
+
+  let floatTweens = [];
+  let bubbleNodes = []; // { floatWrap, moveWrap, bubbleEl, img }
+  let BUBBLE_SOURCES = [];
+
+  const pauseFloats = () => floatTweens.forEach((t) => t.pause());
+  const resumeFloats = () => floatTweens.forEach((t) => t.resume());
 
   const lockScrollHard = () => {
-    lockedY = window.scrollY || window.pageYOffset || 0;
-
+    const y = window.scrollY || window.pageYOffset || 0;
     document.documentElement.classList.add("intro-lock");
-
     document.body.style.position = "fixed";
-    document.body.style.top = `-${lockedY}px`;
+    document.body.style.top = `-${y}px`;
     document.body.style.left = "0";
     document.body.style.right = "0";
     document.body.style.width = "100%";
+    return y;
   };
 
-  const unlockScrollHard = () => {
+  const unlockScrollHard = (y) => {
     document.body.style.position = "";
     document.body.style.top = "";
     document.body.style.left = "";
     document.body.style.right = "";
     document.body.style.width = "";
-
     document.documentElement.classList.remove("intro-lock");
-    window.scrollTo(0, lockedY);
+    window.scrollTo(0, y);
   };
 
-  lockScrollHard();
+  let lockedY = lockScrollHard();
   forceTop();
   lockedY = 0;
-
-  // ---------- BUBBLES (manifest-driven) ----------
-  let BUBBLE_SOURCES = [];
-  let bubbleNodes = []; // [{wrap, inner}, ...]
 
   async function loadBubbleSources() {
     try {
@@ -88,131 +104,210 @@ export function initScrollAnimations() {
   };
 
   const mountBubbles = () => {
-    if (!bubblesEl) return;
-    if (!BUBBLE_SOURCES.length) {
-      console.warn("No bubble sources found (manifest empty).");
-      return;
-    }
+    if (!BUBBLE_SOURCES.length) return;
 
     bubblesEl.innerHTML = "";
     bubbleNodes = [];
 
     const chosen = pickRandom(BUBBLE_SOURCES, 3);
 
-  for (const src of chosen) {
-    const repel = document.createElement("div");
-    repel.className = "bubble-repel"; // moves with cursor
+    for (const src of chosen) {
+      const floatWrap = document.createElement("div");
+      floatWrap.className = "bubble-float";
 
-    const wrap = document.createElement("div");
-    wrap.className = "bubble";        // floats continuously
+      const moveWrap = document.createElement("div");
+      moveWrap.className = "bubble-move";
 
-    const img = document.createElement("img");
-    img.src = src;
-    img.alt = "";
-    img.loading = "eager";
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
 
-    wrap.appendChild(img);
-    repel.appendChild(wrap);
-    bubblesEl.appendChild(repel);
-  
-    bubbleNodes.push({ repel, wrap });
-  }
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = "";
+      img.loading = "eager";
 
+      bubble.appendChild(img);
+      moveWrap.appendChild(bubble);
+      floatWrap.appendChild(moveWrap);
+      bubblesEl.appendChild(floatWrap);
 
-bubbleNodes.forEach(({ wrap }, i) => {
-  gsap.to(wrap, {
-    x: gsap.utils.random(-12, 14),
-    y: gsap.utils.random(-16, 12),
-    duration: gsap.utils.random(2.8, 4.5),
-    ease: "sine.inOut",
-    repeat: -1,
-    yoyo: true,
-    delay: i * 0.08,
-  });
-});
+      bubbleNodes.push({ floatWrap, moveWrap, bubbleEl: bubble, img });
+    }
 
+    // Ambient float stays on floatWrap; we’ll pause it mid-flight
+    floatTweens.forEach((t) => t.kill());
+    floatTweens = [];
+
+    bubbleNodes.forEach(({ floatWrap }, i) => {
+      floatTweens.push(
+        gsap.to(floatWrap, {
+          x: gsap.utils.random(-12, 14),
+          y: gsap.utils.random(-16, 12),
+          duration: gsap.utils.random(2.8, 4.5),
+          ease: "sine.inOut",
+          repeat: -1,
+          yoyo: true,
+          delay: i * 0.08,
+        })
+      );
+    });
   };
 
-  // --- Bubble "repel" near-cursor (moves INNER so it layers with float) ---
-  const enableBubbleRepel = () => {
-    if (!bubblesEl || !bubbleNodes.length) return;
+  // --- Rect measurement + per-bubble animation data
+  let rects = null;
+  // rects: [{ el, s:{l,t,w,h}, e:{l,t,w,h}, k }] where k = endScale ratio
 
-    const strength = 100;  // px push distance
-    const radius   = 400; // px influence radius (your 540 was basically "always on")
-
-    const onMove = (e) => {
-      const mx = e.clientX;
-      const my = e.clientY;
-
-      bubbleNodes.forEach(({ wrap, inner }) => {
-        const r = wrap.getBoundingClientRect();
-        const cx = r.left + r.width / 2;
-        const cy = r.top + r.height / 2;
-
-        const dx = cx - mx;
-        const dy = cy - my;
-        const dist = Math.hypot(dx, dy);
-
-        let tx = 0, ty = 0;
-
-        if (dist < radius) {
-          const t = 1 - dist / radius;
-          const nx = dx / (dist || 1);
-          const ny = dy / (dist || 1);
-          tx = nx * strength * t;
-          ty = ny * strength * t;
-        }
-
-        gsap.to(inner, {
-          x: tx,
-          y: ty,
-          duration: 0.18,
-          ease: "power2.out",
-          overwrite: true,
-        });
-      });
-    };
-
-    const onLeave = () => {
-      bubbleNodes.forEach(({ inner }) => {
-        gsap.to(inner, {
-          x: 0,
-          y: 0,
-          duration: 0.35,
-          ease: "power2.out",
-          overwrite: true,
-        });
-      });
-    };
-
-    // cleanup (HMR-safe)
-    bubblesEl.__repelCleanup?.();
-    bubblesEl.addEventListener("mousemove", onMove);
-    bubblesEl.addEventListener("mouseleave", onLeave);
-    bubblesEl.__repelCleanup = () => {
-      bubblesEl.removeEventListener("mousemove", onMove);
-      bubblesEl.removeEventListener("mouseleave", onLeave);
-    };
+  const waitForImages = async () => {
+    const decodes = bubbleNodes
+      .map((b) => b.img)
+      .filter(Boolean)
+      .map((img) => (img.decode ? img.decode().catch(() => null) : Promise.resolve()));
+    await Promise.all(decodes);
   };
 
-  // ✅ load → mount → enable repel (correct order)
-  loadBubbleSources().then(() => {
+  const clearFixed = () => {
+    bubbleNodes.forEach(({ moveWrap }) => {
+      moveWrap.style.position = "";
+      moveWrap.style.left = "";
+      moveWrap.style.top = "";
+      moveWrap.style.width = "";
+      moveWrap.style.height = "";
+      moveWrap.style.margin = "";
+      moveWrap.style.pointerEvents = "";
+      gsap.set(moveWrap, { clearProps: "transform" });
+    });
+  };
+
+  const measureRects = () => {
+    if (!bubbleNodes.length) return null;
+
+    pauseFloats();
+
+    // Clear any previous fixed state before measuring
+    clearFixed();
+
+    // Save and force BIG hero for start measurement
+    const prev = {
+      transform: stack.style.transform,
+      transformOrigin: stack.style.transformOrigin,
+    };
+    gsap.set(stack, { scale: 1, x: 0, y: 0, transformOrigin: "left top" });
+
+    // START: hero
+    if (bubblesEl.parentElement !== stack) stack.appendChild(bubblesEl);
+    bubblesEl.offsetHeight;
+    const start = bubbleNodes.map(({ moveWrap }) => moveWrap.getBoundingClientRect());
+
+    // END: column
+    bubbleColumn.appendChild(bubblesEl);
+    bubblesEl.offsetHeight;
+    const end = bubbleNodes.map(({ moveWrap }) => moveWrap.getBoundingClientRect());
+
+    // Return to hero; restore stack transform for timeline
+    stack.appendChild(bubblesEl);
+    bubblesEl.offsetHeight;
+    stack.style.transform = prev.transform;
+    stack.style.transformOrigin = prev.transformOrigin;
+
+    resumeFloats();
+
+    return bubbleNodes.map(({ moveWrap }, i) => {
+      const s = start[i];
+      const e = end[i];
+
+      // Scale ratio to match column size at the end (width-based; bubbles are square)
+      const k = e.width / s.width || 1;
+
+      return {
+        el: moveWrap,
+        s: { l: s.left, t: s.top, w: s.width, h: s.height },
+        e: { l: e.left, t: e.top, w: e.width, h: e.height },
+        k,
+      };
+    });
+  };
+
+  const setFixedFromStart = (el, s) => {
+    el.style.position = "fixed";
+    el.style.left = `${s.l}px`;
+    el.style.top = `${s.t}px`;
+    el.style.width = `${s.w}px`;
+    el.style.height = `${s.h}px`;
+    el.style.margin = "0";
+    el.style.pointerEvents = "none";
+  };
+
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = (t) => t * t * (3 - 2 * t);
+
+  const applyProgress = (p) => {
+    if (!rects) return;
+
+    // Endpoint docking only — no mid-flight layout changes
+    if (p <= 0.001) {
+      if (bubblesEl.parentElement !== stack) stack.appendChild(bubblesEl);
+      bubblesEl.classList.remove("is-docked");
+      clearFixed();
+      return;
+    }
+
+    if (p >= 0.999) {
+      if (bubblesEl.parentElement !== bubbleColumn) bubbleColumn.appendChild(bubblesEl);
+      bubblesEl.classList.add("is-docked");
+      clearFixed();
+      return;
+    }
+
+    // In-flight: portal. Also ensure column CSS is NOT active.
+    if (bubblesEl.parentElement !== portal) portal.appendChild(bubblesEl);
+    bubblesEl.classList.remove("is-docked");
+
+    const t = smooth(p);
+
+    rects.forEach(({ el, s, e, k }) => {
+      // Keep fixed box as START size so CSS can’t snap it smaller.
+      setFixedFromStart(el, s);
+
+      // Move top-left towards end
+      const x = lerp(s.l, e.l, t);
+      const y = lerp(s.t, e.t, t);
+
+      // Scale towards end size ratio
+     const scale = lerp(BUBBLE_SIZE_START, k * BUBBLE_SIZE_END, t);
+
+      // Apply transform: translate to target + scale to shrink gradually
+      gsap.set(el, {
+        x: x - s.l,
+        y: y - s.t,
+        scale,
+        transformOrigin: "0 0",
+      });
+    });
+  };
+
+  // ---------- Load bubbles + measure after they’re real
+  loadBubbleSources().then(async () => {
     mountBubbles();
-    enableBubbleRepel();
+    await waitForImages();
+    rects = measureRects();
+    applyProgress(0);
   });
 
-  // ---------- START STATES ----------
+  // ---------- Intro element start states
   gsap.set(brand, { opacity: 0, y: 8 });
   gsap.set(affil, { opacity: 0, y: 8 });
-
   gsap.set(avatar, { opacity: 0, clearProps: "transform" });
   gsap.set(avatarWrap, { maxHeight: 0 });
-
   if (badge) gsap.set(badge, { opacity: 0, y: -32 });
 
-  // ---------- ScrollTrigger build (after intro) ----------
+  // ---------- ScrollTrigger build
   const buildScroll = () => {
     ScrollTrigger.getAll().forEach((t) => t.kill());
+
+    const startAt = 0.0;
+    const finishAt = 0.72;
+    const span = finishAt - startAt;
+    const mapP = (heroProg) => gsap.utils.clamp(0, 1, (heroProg - startAt) / span);
 
     const tl = gsap.timeline({
       scrollTrigger: {
@@ -223,35 +318,45 @@ bubbleNodes.forEach(({ wrap }, i) => {
         pin: true,
         anticipatePin: 1,
         invalidateOnRefresh: true,
-        onLeave: () => tl.progress(1),
+
+        onUpdate: (self) => {
+          const p = mapP(self.progress);
+          applyProgress(p);
+
+          if (p > 0.001 && p < 0.999) pauseFloats();
+          else resumeFloats();
+        },
+
+        onLeave: () => {
+          applyProgress(1);
+          resumeFloats();
+        },
+
+        onLeaveBack: () => {
+          applyProgress(0);
+          resumeFloats();
+        },
+
+        onRefresh: async () => {
+          await waitForImages();
+          rects = measureRects();
+
+          const st = tl.scrollTrigger;
+          const p = mapP(st ? st.progress : 0);
+          applyProgress(p);
+        },
       },
     });
 
-    // ✅ Push OFFSCREEN the OUTER wrappers (keeps inner math irrelevant)
-    if (bubbleNodes.length) {
-      tl.to(
-        bubbleNodes.map((b) => b.wrap),
-        {
-          y: -160,
-          x: (i) => (i % 2 ? 60 : -60),
-          rotate: (i) => (i % 2 ? 10 : -10),
-          opacity: 0,
-          stagger: 0.03,
-          ease: "power2.in",
-          duration: 0.35,
-        },
-        0.10
-      );
-    }
-
+    // Hero stack animation (unchanged)
     tl.to(stack, { scale: 0.32, x: 0, y: 0, ease: "none", duration: 1.0 }, 0);
 
-    const peakH  = Math.min(window.innerHeight * 0.92, 860);
+    const peakH = Math.min(window.innerHeight * 0.92, 860);
     const finalH = Math.min(window.innerHeight * 0.75, 820);
 
-    tl.to(avatarWrap, { maxHeight: peakH,  ease: "none", duration: 0.62 }, 0.18);
-    tl.to(avatar,     { opacity: 1,       ease: "none", duration: 0.20 }, 0.62);
-    tl.to(avatarWrap, { maxHeight: finalH, ease: "none", duration: 0.35 }, 0.40);
+    tl.to(avatarWrap, { maxHeight: peakH, ease: "none", duration: 0.62 }, 0.18);
+    tl.to(avatar, { opacity: 1, ease: "none", duration: 0.2 }, 0.62);
+    tl.to(avatarWrap, { maxHeight: finalH, ease: "none", duration: 0.35 }, 0.4);
 
     if (badge) {
       tl.to(badge, { opacity: 1, y: 0, ease: "power2.out", duration: 0.35 }, 0.38);
@@ -260,21 +365,19 @@ bubbleNodes.forEach(({ wrap }, i) => {
     ScrollTrigger.refresh();
   };
 
-  // ---------- INTRO ----------
+  // ---------- Intro timeline (unchanged)
   const ready = document.fonts?.ready ? document.fonts.ready : Promise.resolve();
   const intro = gsap.timeline();
 
   if (pageFade) {
-    intro.to(pageFade, { opacity: 0, duration: 1.2, ease: "power2.out" }, 0)
-         .set(pageFade, { display: "none" });
+    intro
+      .to(pageFade, { opacity: 0, duration: 1.2, ease: "power2.out" }, 0)
+      .set(pageFade, { display: "none" });
   }
 
-  intro.to(brand, { opacity: 1, y: 0, duration: 0.8, ease: "power2.out" }, 0.20);
+  intro.to(brand, { opacity: 1, y: 0, duration: 0.8, ease: "power2.out" }, 0.2);
   intro.to(affil, { opacity: 1, y: 0, duration: 1.0, ease: "power2.out" }, 0.84);
-
-  if (bubblesEl) {
-    intro.to(bubblesEl, { opacity: 1, y: 0, duration: 1.2, ease: "power2.out" }, 1.4);
-  }
+  intro.to(bubblesEl, { opacity: 1, y: 0, duration: 1.2, ease: "power2.out" }, 1.4);
 
   intro.add(() => {
     if (nav) {
@@ -286,7 +389,7 @@ bubbleNodes.forEach(({ wrap }, i) => {
         pointerEvents: "auto",
       });
     }
-    unlockScrollHard();
+    unlockScrollHard(lockedY);
   }, ">");
 
   ready.then(() => {
