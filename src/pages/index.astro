@@ -1,5 +1,40 @@
 ---
 /* index.astro */
+
+const bubbleModules = import.meta.glob("../bubbles/*.{png,jpg,jpeg,webp,gif}", {
+  eager: true,
+  import: "default",
+});
+
+const bubbleImages = Object.values(bubbleModules); // ✅ array of final URLs
+
+
+const pubs = [
+  {
+    id: "mpa-1",
+    title: "Evidence of rebound effect in New Zealand MPAs: Unintended consequences of spatial management measures",
+    year: "2023",
+    venue: "Ocean & Coastal Management",
+    img: "/pubs/reg_discontinuity.png",     // put the image in /public/papers/
+    alt: "Figure showing …",
+    abstract:
+      "Fish size and fish biomass have been shown to increase inside the borders of Marine Protected Areas (MPAs) after the cessation of fishing. However, the effects of marine protection on fishing fleet behaviour and fish catches outside of MPAs are less well understood. Here we investigated changes in total catch and Catch per Unit Effort (CPUE) of bottom trawlers outside the borders of offshore MPAs in New Zealand. We used Regression Discontinuity in Time (before versus after protection) on both aggregate and individual trawl event data for one Marine Reserve, two Benthic Protected Areas, one Closed Seamount Area and one Marine Mammal Sanctuary. Despite the various forms of protection that reduce the total fishable area, total catch tended to increase after MPA implementation. Yet, there was little evidence that this was due to the net-movement of fish from larger populations within MPA boundaries i.e. spillover. Rather, the increases in catch in the post protection period appeared to be a consequence of changes in the behaviours of commercial fishers. This may be an unintended and previously unreported negative consequence of marine protection that could dampen some of the many benefits of MPAs.",
+    url: "https://doi.org/10.1016/j.ocecoaman.2023.106595",
+    linkLabel: "read",
+  },
+  {
+    id: "hons-2",
+    title: "A Multi-criteria Decision Framework for Marine Protected Area Policy",
+    year: "2022",
+    venue: "University of Auckland Thesis",
+    img: "/pubs/biod.gif",
+    alt: "Figure showing …",
+    abstract:
+      "Marine Protected Areas have been shown to be effective policy tools that confer environmental, economic and socio-cultural benefits. However, as with any policy that affects multiple stakeholders, trade-offs must be made between agents with disparate interests and goals. This paper utilises Multi-Attribute Utility Theory to develop a multi-criteria framework intended to inform decision makers of optimal policies based on their subjective preferences. Using an Ecosystem Based Management approach where multiple uses, knowledge types and interactions between ecological components are considered, the user is presented with utilities generated through simulation across ecological, economic and social dimensions that demonstrate how optimal policies may change with their weighting preferences. Novel to applications in marine policy, this paper explores how these utilities change with temporal consumption preferences and time spans under consideration. An application of this framework to a theoretical study area illustrates the relevance of such a tool for marine spatial planning.",
+    url: "/pubs/lohrer_uoa_thesis.pdf",
+    linkLabel: "read",
+  },
+];
 ---
 
 <head>
@@ -11,6 +46,19 @@
     href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,600;0,700;0,800&display=swap"
     rel="stylesheet"
   />
+
+  <script is:inline define:vars={{ bubbleImages }}>
+    window.BUBBLE_IMAGES = bubbleImages;
+  </script>
+
+<script is:inline>
+  // lock immediately (prevents FOUC + prevents any scrolling before module JS)
+  document.documentElement.classList.add("intro-lock");
+</script>
+
+
+
+
 </head>
 
 <main>
@@ -43,7 +91,14 @@
       University of Wisconsin&mdash;Madison<br />
       Agricultural &amp; Applied Economics
     </div>
+
+  <div id="bubbles"></div>
   </div>
+
+  <script is:inline>
+    window.BUBBLE_IMAGES = {JSON.stringify(bubbleImages)};
+  </script>
+
 
   <!-- Scroll trigger / pin spacer only (no fixed content inside) -->
   <section class="panel panel-hero" id="panel-1" aria-hidden="true"></section>
@@ -51,7 +106,7 @@
  <!-- ✅ About = its own panel -->
   <section class="panel panel-content" id="about">
     <div class="content-inner">
-      <h3>About</h3>
+      <h3></h3>
       <p>
         Hi! I am a PhD student at the University of Wisconsin&mdash;Madison Department of Agricultural &amp; Applied
         Economics. <br /><br />
@@ -63,24 +118,79 @@
     </div>
   </section>
 
-  <!-- ✅ Research = separate panel -->
-  <section class="panel panel-content" id="research">
-    <div class="content-inner">
-      <h3>Research</h3>
-      <ul>
-        <li>Global fisheries, EEZs, and monitoring policy</li>
-        <li>Remote sensing + causal inference</li>
-        <li>Environmental regulation and markets</li>
-      </ul>
+<section class="panel panel-content" id="research">
+  <div class="content-inner">
+    <h3></h3>
+
+    <div class="pub-grid">
+      {pubs.map((p) => (
+        <details class="pub-card" id={p.id}>
+          <summary class="pub-summary">
+            <div class="pub-meta">
+              <div class="pub-title">{p.title}</div>
+
+              <div class="pub-sub">
+                {p.venue}{p.year ? ` · ${p.year}` : ""}{" "}
+                <a
+                  class="pub-link-inline"
+                  href={p.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {p.linkLabel ?? "PDF"}
+                </a>
+              </div>
+            </div>
+
+            {/* ✅ image visible even when collapsed */}
+            <img class="pub-fig" src={p.img} alt={p.alt} loading="lazy" />
+          </summary>
+
+          {/* ✅ hidden until expanded */}
+          <div class="pub-body">
+            <p class="pub-abstract">{p.abstract}</p>
+          </div>
+        </details>
+      ))}
     </div>
-  </section>
-</main>
+  </div>
+</section>
+
+
 
 <style>
+:root{
+  --hero-buffer-left: clamp(2.75rem, 4vw, 7rem);
+  --hero-buffer-top:  clamp(3.5rem, 6vh, 6rem);
+}
+
+/* ✅ Tablet / iPad override (portrait + landscape) */
+@media (min-width: 768px) and (max-width: 1180px){
   :root{
-    --hero-buffer-left: clamp(.5rem, 1vw, .5rem);
-    --hero-buffer-top:  clamp(1rem, 10vh, 1rem);
+    --hero-buffer-left: clamp(7rem, 10vw, 10rem);
   }
+}
+
+
+
+
+
+
+/* Intro lock: prevents scroll + prevents FOUC */
+:global(html.intro-lock),
+:global(html.intro-lock body){
+  overflow: hidden;
+  height: 100%;
+}
+
+/* While locked, keep these hidden until GSAP reveals them */
+:global(html.intro-lock) #brand,
+:global(html.intro-lock) #affil{
+  opacity: 0;
+  transform: translateY(8px);
+}
+
 
   .content-inner{
     max-width: 62ch;
@@ -101,6 +211,8 @@
   :global(html),
   :global(body) {
     background-color: #262424;
+    overscroll-behavior: none;
+
     font-family: "Inter Tight", sans-serif;
 
     color: #ede2ca;
@@ -132,11 +244,13 @@
   }
 
   /* Left column items */
-  #brand,
-  #avatar-wrap,
-  #affil {
-    grid-column: 1;
-  }
+#brand,
+#avatar-wrap,
+#affil,
+#bubbles{
+  grid-column: 1;
+}
+
 
 
 
@@ -167,6 +281,46 @@
     line-height: 1.08;
     max-width: 85vw;
   }
+
+#bubbles{
+  --bubble-scale: 1;   /* ✅ 50% size */
+  grid-column: 1;
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+  pointer-events: auto;
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+:global(.bubble){
+  flex: 1 1 0;
+  max-width: clamp(180px, 24vw, 620px);
+  aspect-ratio: 1 / 1;
+
+  display: grid;
+  place-items: center;
+
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(245,245,245,0.18);
+  background: rgba(255,255,255,0.03);
+}
+
+/* ✅ scale ONLY the image (won’t fight GSAP transforms on the wrapper) */
+:global(.bubble img){
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+
+  transform: scale(var(--bubble-scale));
+  transform-origin: center;
+}
+
+
+
+
 
   #brand {
     font-family: "Inter Tight", sans-serif;
@@ -207,6 +361,14 @@
   font-family: "Inter Tight", sans-serif;
   font-weight: 800;
   letter-spacing: -0.02em;
+  font-size: clamp(1.2rem, 1.5vw, 2.9rem);
+  opacity: 0;                 /* 👈 start hidden */
+  transform: translateY(-6px);
+  pointer-events: none;       /* 👈 prevent clicks during intro */
+}
+#toplinks a:hover{
+  opacity: 0.55;
+  transform: translateY(6px);
 }
   #quickbar {
     position: fixed;
@@ -242,6 +404,115 @@
   }
 
   .qb-links a { text-decoration: none; }
+
+.pub-grid{
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.25rem;
+  grid-template-columns: 1fr; /* one column */
+}
+
+.pub-card{
+  border: 1px solid rgba(245,245,245,0.18);
+  border-radius: 18px;
+  background: rgba(255,255,255,0.03);
+  overflow: hidden;
+}
+
+/* clickable header */
+.pub-summary{
+  list-style: none;
+  cursor: pointer;
+  padding: 0.9rem 0.9rem 0.8rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+/* remove default marker */
+.pub-summary::-webkit-details-marker{ display:none; }
+
+.pub-title{
+  font-family: "Inter Tight", sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  font-size: 1.05rem;
+}
+
+.pub-sub{
+  opacity: 0.75;
+  margin-top: 0.25rem;
+  font-size: 0.95rem;
+}
+
+/* ✅ image / figure */
+.pub-fig{
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 12px;
+  border: 1px solid rgba(245,245,245,0.10);
+}
+
+/* expanded area (hidden until open) */
+.pub-body{
+  padding: 0 0.9rem 1rem;
+  border-top: 1px solid rgba(245,245,245,0.10);
+
+  display: none;                /* ✅ truly hidden until open */
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.pub-card[open] .pub-body{
+  display: block;               /* ✅ shows only when expanded */
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.pub-abstract{
+  margin: 0.85rem 0 0.75rem;
+  opacity: 0.9;
+  font-size: 0.85rem;           /* smaller */
+  line-height: 1.45;
+}
+
+.pub-link{
+  display: inline-block;
+  font-family: "Inter Tight", sans-serif;
+  font-weight: 800;
+  text-decoration: none;
+  border: 1px solid rgba(245,245,245,0.25);
+  border-radius: 999px;
+  padding: 0.45rem 0.75rem;
+}
+
+.pub-link-inline{
+  margin-left: 0.6rem;
+  font-family: "Inter Tight", sans-serif;
+  font-weight: 800;
+  text-decoration: none;
+  opacity: 0.9;
+  border-bottom: 1px solid rgba(245,245,245,0.25);
+}
+
+.pub-link-inline:hover{
+  opacity: 1;
+  border-bottom-color: rgba(245,245,245,0.5);
+}
+  
+/* let content panels grow taller than the viewport */
+.panel-content{
+  height: auto;
+  min-height: 100vh;
+  place-items: start center;
+  padding-top: 6rem;
+  padding-bottom: 6rem;
+}
+
+
+
 </style>
 
 <script>

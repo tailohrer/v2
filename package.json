@@ -2,13 +2,15 @@
   "name": "portofolio",
   "type": "module",
   "version": "0.0.1",
-  "scripts": {
-    "dev": "astro dev",
-    "start": "astro dev",
-    "build": "astro check && astro build",
-    "preview": "astro preview",
-    "astro": "astro"
-  },
+"scripts": {
+  "bubbles": "node ./src/script/build-bubbles-manifest.mjs",
+  "dev": "npm run bubbles && astro dev",
+  "start": "npm run dev",
+  "build": "npm run bubbles && astro check && astro build",
+  "preview": "astro preview",
+  "astro": "astro"
+},
+
   "dependencies": {
     "@astrojs/check": "^0.8.1",
     "@astrojs/react": "^3.6.0",
@@ -32,3 +34,4 @@
     "@types/locomotive-scroll": "^4.1.3"
   }
 }
+
