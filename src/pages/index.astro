@@ -1,6 +1,8 @@
 ---
 /* index.astro */
 
+
+import scrollUrl from "../script/scroll.js?url";
 const bubbleModules = import.meta.glob("../bubbles/*.{png,jpg,jpeg,webp,gif}", {
   eager: true,
   import: "default",
@@ -584,9 +586,8 @@ const pubs = [
   });
 </script>
 
-<script is:inline type="module">
-  window.BUBBLE_IMAGES = JSON.parse(`{JSON.stringify(bubbleImages)}`);
+<script is:inline set:html={`window.BUBBLE_IMAGES = ${JSON.stringify(bubbleImages)};`}></script>
 
-</script>
+<script type="module" src={scrollUrl}></script>
 
 

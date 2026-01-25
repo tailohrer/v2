@@ -397,3 +397,13 @@ const BUBBLE_SIZE_END   = 2.8; // <— match column bubbles (try 0.95–1.10)
   });
 }
 
+// Auto-run when this module is loaded
+if (typeof window !== "undefined") {
+  window.addEventListener("load", () => {
+    try {
+      initScrollAnimations();
+    } catch (err) {
+      console.error("initScrollAnimations failed:", err);
+    }
+  });
+}
