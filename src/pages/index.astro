@@ -137,7 +137,7 @@ const pubs = [
                   href={p.url}
                   target="_blank"
                   rel="noreferrer"
-                  onclick={(e) => e.stopPropagation()}
+                  onclick="event.stopPropagation()"
                 >
                   {p.linkLabel ?? "PDF"}
                 </a>
@@ -586,10 +586,9 @@ const pubs = [
   });
 </script>
 
-<script type="module">
+<script is:inline type="module">
   window.BUBBLE_IMAGES = JSON.parse(`{JSON.stringify(bubbleImages)}`);
 
-  // rest of your JS stays exactly the same
 </script>
 
 
