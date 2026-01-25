@@ -137,7 +137,7 @@ const pubs = [
                   href={p.url}
                   target="_blank"
                   rel="noreferrer"
-                  onClick={(e) => e.stopPropagation()}
+                  onclick={(e) => e.stopPropagation()}
                 >
                   {p.linkLabel ?? "PDF"}
                 </a>
@@ -587,7 +587,9 @@ const pubs = [
 </script>
 
 <script type="module">
-  import { initScrollAnimations } from "../src/script/scroll.js";
-  initScrollAnimations();
+  window.BUBBLE_IMAGES = JSON.parse(`{JSON.stringify(bubbleImages)}`);
+
+  // rest of your JS stays exactly the same
 </script>
+
 
